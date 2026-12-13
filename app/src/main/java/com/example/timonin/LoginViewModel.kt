@@ -47,12 +47,12 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
             _apiKey.value = null
             _projects.value = emptyList()
             try {
-                val key = withContext(Dispatchers.IO) {
+                val key: String = withContext<String>(Dispatchers.IO) {
                     requestYougileApiKey(cleanLogin, password, cleanCompany)
                 }
                 _apiKey.value = key
 
-                withContext(Dispatchers.IO) {
+                withContext<Unit>(Dispatchers.IO) {
                     if (remember) {
                         store.save(SavedCredentials(cleanLogin, password, cleanCompany))
                     } else {
@@ -61,7 +61,7 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
                 }
 
                 _status.value = "API-ключ получен. Загружаю проекты..."
-                val list = withContext(Dispatchers.IO) { fetchYougileProjects(key) }
+                val list: List<YougileProject> = withContext<List<YougileProject>>(Dispatchers.IO) { fetchYougileProjects(key) }
                 _projects.value = list
 
                 val savedNote = if (remember) "логин и пароль сохранены" else "логин и пароль не сохранялись"
