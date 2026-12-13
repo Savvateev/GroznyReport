@@ -22,12 +22,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-/** Экран входа в Yougile: логин, пароль, чекбокс «Запомнить», результат в строке состояния. */
+/** Экран входа в Yougile: данные входа, проект и код задачи, результат в строке состояния. */
 @Composable
 fun LoginScreen(vm: LoginViewModel = viewModel()) {
     var login by remember { mutableStateOf(vm.initialLogin) }
     var password by remember { mutableStateOf(vm.initialPassword) }
     var companyId by remember { mutableStateOf(vm.initialCompanyId) }
+    var projectTitle by remember { mutableStateOf(vm.initialProjectTitle) }
+    var taskCode by remember { mutableStateOf(vm.initialTaskCode) }
     var remember by remember { mutableStateOf(vm.initialRemember) }
     val status by vm.status.collectAsStateWithLifecycle()
 
@@ -57,14 +59,29 @@ fun LoginScreen(vm: LoginViewModel = viewModel()) {
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
+        OutlinedTextField(
+            value = projectTitle,
+            onValueChange = { projectTitle = it },
+            label = { Text("Название проекта") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = taskCode,
+            onValueChange = { taskCode = it },
+            label = { Text("Код задачи") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = remember, onCheckedChange = { remember = it })
-            Text("Запомнить логин и пароль", fontSize = 14.sp)
+            Text("Запомнить все поля", fontSize = 14.sp)
         }
-        Button(onClick = { vm.requestKey(login, password, companyId, remember) }) {
+        Button(onClick = {
+            vm.requestKey(login, password, companyId, projectTitle, taskCode, remember)
+        }) {
             Text("Получить API-ключ")
         }
         Text(status, fontSize = 13.sp)
-
     }
 }

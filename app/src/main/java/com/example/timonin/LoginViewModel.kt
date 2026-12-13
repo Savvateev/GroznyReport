@@ -11,30 +11,42 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 const val DEFAULT_COMPANY_ID = "428acce2-4da0-474f-9226-220b0ff1d05e"
-const val TARGET_PROJECT_TITLE = "Администрирование и IT"
+const val DEFAULT_PROJECT_TITLE = "Администрирование и IT"
 
 class LoginViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = CredentialStore(app)
     private val saved: SavedCredentials? = store.load()
 
-    /** Значения для полей при открытии экрана. */
     val initialLogin: String = saved?.login.orEmpty()
     val initialPassword: String = saved?.password.orEmpty()
     val initialCompanyId: String = saved?.companyId ?: DEFAULT_COMPANY_ID
+    val initialProjectTitle: String = saved?.projectTitle?.takeIf { it.isNotBlank() } ?: DEFAULT_PROJECT_TITLE
+    val initialTaskCode: String = saved?.taskCode.orEmpty()
     val initialRemember: Boolean = saved != null
 
     private val _status = MutableStateFlow(
         if (saved != null) "Сохранённые данные загружены. Нажмите «Получить API-ключ»"
-        else "Введите логин и пароль Yougile"
+        else "Введите данные Yougile"
     )
     val status: StateFlow<String> = _status.asStateFlow()
 
-    fun requestKey(login: String, password: String, companyId: String, remember: Boolean) {
+    fun requestKey(
+        login: String,
+        password: String,
+        companyId: String,
+        projectTitle: String,
+        taskCode: String,
+        remember: Boolean
+    ) {
         val cleanLogin = login.trim()
         val cleanCompany = companyId.trim()
-        if (cleanLogin.isBlank() || password.isBlank() || cleanCompany.isBlank()) {
-            _status.value = "Заполните логин, пароль и ID компании"
+        val cleanProject = projectTitle.trim()
+        val cleanTask = taskCode.trim()
+        if (cleanLogin.isBlank() || password.isBlank() || cleanCompany.isBlank() ||
+            cleanProject.isBlank() || cleanTask.isBlank()
+        ) {
+            _status.value = "Заполните логин, пароль, ID компании, название проекта и код задачи"
             return
         }
         viewModelScope.launch {
@@ -46,26 +58,28 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
 
                 withContext<Unit>(Dispatchers.IO) {
                     if (remember) {
-                        store.save(SavedCredentials(cleanLogin, password, cleanCompany))
+                        store.save(SavedCredentials(cleanLogin, password, cleanCompany, cleanProject, cleanTask))
                     } else {
                         store.clear()
                     }
                 }
 
-                _status.value = "API-ключ получен. Ищу проект «$TARGET_PROJECT_TITLE»..."
+                _status.value = "API-ключ получен. Ищу проект «$cleanProject»..."
                 val projects: List<YougileProject> = withContext<List<YougileProject>>(Dispatchers.IO) {
                     fetchYougileProjects(key)
                 }
+                val project = projects.firstOrNull { it.title.trim().equals(cleanProject, ignoreCase = true) }
+                    ?: error("проект «$cleanProject» не найден среди ${projects.size}")
 
-                val target = projects.firstOrNull {
-                    it.title.trim().equals(TARGET_PROJECT_TITLE, ignoreCase = true)
+                _status.value = "Проект ID: ${project.id}. Ищу задачу «$cleanTask»..."
+                val tasks: List<YougileTask> = withContext<List<YougileTask>>(Dispatchers.IO) {
+                    fetchYougileTasks(key, project.id)
                 }
-                val savedNote = if (remember) "логин и пароль сохранены" else "логин и пароль не сохранялись"
-                _status.value = if (target != null) {
-                    "Проект «${target.title}», ID: ${target.id}. $savedNote"
-                } else {
-                    "Проект «$TARGET_PROJECT_TITLE» не найден среди ${projects.size} проектов. $savedNote"
-                }
+                val task = tasks.firstOrNull { it.code.trim().equals(cleanTask, ignoreCase = true) }
+                    ?: error("задача «$cleanTask» не найдена в проекте")
+
+                val savedNote = if (remember) "данные сохранены" else "данные не сохранялись"
+                _status.value = "Проект ID: ${project.id}. Задача ID: ${task.id}. $savedNote"
             } catch (e: Exception) {
                 _status.value = "Ошибка: ${e.message ?: e.javaClass.simpleName}"
             }
