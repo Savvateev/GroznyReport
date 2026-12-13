@@ -1,30 +1,25 @@
 package com.example.timonin
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,12 +29,18 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppSettings.current = CredentialStore(applicationContext).load()
         setContent {
             MaterialTheme {
                 Surface {
-                    Column(Modifier.fillMaxSize()) {
-                        LoginScreen()
-                        Box(Modifier.weight(1f)) { ReportScreen() }
+                    // Если настроек не хватает, сразу открываем экран настроек.
+                    var onSettings by rememberSaveable {
+                        mutableStateOf(!AppSettings.isComplete(AppSettings.current))
+                    }
+                    if (onSettings) {
+                        SettingsScreen(onClose = { onSettings = false })
+                    } else {
+                        ReportScreen(onOpenSettings = { onSettings = true })
                     }
                 }
             }
@@ -54,9 +55,10 @@ private val EXCEL_MIME_TYPES = arrayOf(
 )
 
 @Composable
-fun ReportScreen(vm: ReportViewModel = viewModel()) {
+fun ReportScreen(onOpenSettings: () -> Unit, vm: ReportViewModel = viewModel()) {
     val records by vm.records.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
+    val activity = LocalContext.current as? Activity
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(vm::importFile)
@@ -65,9 +67,21 @@ fun ReportScreen(vm: ReportViewModel = viewModel()) {
     val table = monthlyTable(records)
 
     Column(Modifier.fillMaxSize().padding(12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Отчёт по месяцам", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Filled.Settings, contentDescription = "Настройки")
+            }
+            IconButton(onClick = { activity?.finishAffinity() }) {
+                Icon(Icons.Filled.ExitToApp, contentDescription = "Выйти из приложения")
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { picker.launch(EXCEL_MIME_TYPES) }) { Text("Добавить файл") }
-            Button(onClick = { vm.sendReport() }) { Text("Отправить отчёт") }
+            Button(onClick = { picker.launch(EXCEL_MIME_TYPES) }) { Text("Выбрать файл данных") }
+            Button(onClick = { vm.sendReport() }) { Text("Отправить отчёт в Yougile") }
         }
 
         Spacer(Modifier.height(12.dp))

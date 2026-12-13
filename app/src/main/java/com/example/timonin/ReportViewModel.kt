@@ -20,7 +20,7 @@ class ReportViewModel(app: Application) : AndroidViewModel(app) {
     private val _records = MutableStateFlow(history.values.toList())
     val records: StateFlow<List<MonthRecord>> = _records.asStateFlow()
 
-    private val _status = MutableStateFlow("Нажмите «Добавить файл» и выберите ведомость .xls или .xlsx")
+    private val _status = MutableStateFlow("Выберите файл данных (.xls или .xlsx)")
     val status: StateFlow<String> = _status.asStateFlow()
 
     fun importFile(uri: Uri) {
@@ -36,26 +36,48 @@ class ReportViewModel(app: Application) : AndroidViewModel(app) {
                 history[rec.month] = rec
                 withContext(Dispatchers.IO) { saveHistory(historyFile, history.values) }
                 _records.value = history.values.toList()
-                _status.value = "Добавлен месяц ${RU_MONTHS[rec.month.monthValue - 1]} ${rec.month.year}. " +
-                    "Для отчёта нажмите «Отправить отчёт»"
+                _status.value = "Добавлен месяц ${RU_MONTHS[rec.month.monthValue - 1]} ${rec.month.year}"
             } catch (e: Exception) {
                 _status.value = "Ошибка: ${e.message}"
             }
         }
     }
 
+    /** Формирует отчёт, загружает его в задачу Yougile и пишет ссылку в чат задачи. */
     fun sendReport() {
+        val s = AppSettings.current
+        if (s == null || !AppSettings.isComplete(s)) {
+            _status.value = "Сначала заполните настройки"
+            return
+        }
+        if (history.isEmpty()) {
+            _status.value = "Сначала выберите файл данных"
+            return
+        }
         viewModelScope.launch {
             try {
+                _status.value = "Формирую отчёт..."
                 val bytes = withContext(Dispatchers.IO) {
                     buildReportDocx("Отчёт по месяцам", REPORT_HEADERS, monthlyTable(history.values))
                 }
-                withContext(Dispatchers.IO) {
-                    saveToDownloads(getApplication(), REPORT_FILE_NAME, bytes)
+
+                _status.value = "Подключаюсь к Yougile..."
+                val (key, target) = withContext(Dispatchers.IO) {
+                    val k = requestYougileApiKey(s.login, s.password, s.companyId)
+                    k to resolveYougileTarget(k, s.projectTitle, s.taskCode)
                 }
-                _status.value = "Отчёт сохранён в «Загрузки»: $REPORT_FILE_NAME"
+
+                _status.value = "Загружаю файл в Yougile..."
+                val url = withContext(Dispatchers.IO) { uploadYougileFile(key, REPORT_FILE_NAME, bytes) }
+
+                _status.value = "Отправляю ссылку в задачу..."
+                withContext(Dispatchers.IO) {
+                    postYougileMessage(key, target.taskId, "Отчёт по месяцам: $url")
+                }
+
+                _status.value = "Отчёт отправлен в задачу ${target.taskCode} (проект «${target.projectTitle}»)"
             } catch (e: Exception) {
-                _status.value = "Ошибка сохранения: ${e.message}"
+                _status.value = "Ошибка отправки: ${e.message ?: e.javaClass.simpleName}"
             }
         }
     }
