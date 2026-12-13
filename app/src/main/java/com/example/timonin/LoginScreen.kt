@@ -2,11 +2,13 @@ package com.example.timonin
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,12 +23,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-/** Экран входа в Yougile: логин и пароль, по кнопке запрашивается API-ключ. */
+/** Экран входа в Yougile: логин и пароль, чекбокс «Запомнить», по кнопке запрашивается API-ключ. */
 @Composable
 fun LoginScreen(vm: LoginViewModel = viewModel()) {
-    var login by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var companyId by remember { mutableStateOf("428acce2-4da0-474f-9226-220b0ff1d05e") }
+    var login by remember { mutableStateOf(vm.initialLogin) }
+    var password by remember { mutableStateOf(vm.initialPassword) }
+    var companyId by remember { mutableStateOf(vm.initialCompanyId) }
+    var remember by remember { mutableStateOf(vm.initialRemember) }
     val status by vm.status.collectAsStateWithLifecycle()
 
     Column(
@@ -55,7 +58,11 @@ fun LoginScreen(vm: LoginViewModel = viewModel()) {
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
-        Button(onClick = { vm.requestKey(login, password, companyId) }) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Checkbox(checked = remember, onCheckedChange = { remember = it })
+            Text("Запомнить логин и пароль", fontSize = 14.sp)
+        }
+        Button(onClick = { vm.requestKey(login, password, companyId, remember) }) {
             Text("Получить API-ключ")
         }
         Spacer(Modifier.height(4.dp))
