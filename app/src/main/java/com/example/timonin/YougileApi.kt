@@ -6,7 +6,7 @@ import java.net.URL
 import java.net.URLEncoder
 
 data class YougileProject(val id: String, val title: String)
-data class YougileTask(val id: String, val code: String, val title: String)
+data class YougileTask(val id: String, val code: String, val title: String, val columnId: String)
 
 /** GET с Bearer-ключом, возвращает текст ответа или бросает ошибку с кодом. */
 private fun getJson(apiKey: String, path: String): String {
@@ -39,16 +39,35 @@ fun fetchYougileProjects(apiKey: String): List<YougileProject> {
     }
 }
 
-/**
- * Задачи проекта: GET /tasks?projectId=... .
- * Поля idTaskCommon (короткий код задачи вида ABC-12) и title взяты из описания API, сверьте с документацией.
- */
-fun fetchYougileTasks(apiKey: String, projectId: String): List<YougileTask> {
-    val query = "projectId=" + URLEncoder.encode(projectId, "UTF-8") + "&limit=1000"
-    val content = JSONObject(getJson(apiKey, "/tasks?$query")).optJSONArray("content")
+/** Все задачи компании: GET /tasks (параметр projectId сервер не принимает). */
+fun fetchYougileTasks(apiKey: String): List<YougileTask> {
+    val content = JSONObject(getJson(apiKey, "/tasks?limit=1000")).optJSONArray("content")
         ?: error("В ответе нет списка задач")
     return (0 until content.length()).map { i ->
         val o = content.getJSONObject(i)
-        YougileTask(o.optString("id"), o.optString("idTaskCommon"), o.optString("title"))
+        YougileTask(
+            id = o.optString("id"),
+            code = o.optString("idTaskCommon"),
+            title = o.optString("title"),
+            columnId = o.optString("columnId")
+        )
     }
+}
+
+/**
+ * Ищет задачу по коду (idTaskCommon). Если код совпал у нескольких задач,
+ * выбирает ту, что принадлежит проекту: колонка -> доска (boardId) -> проект (projectId).
+ */
+fun findTaskByCode(apiKey: String, code: String, projectId: String): YougileTask? {
+    val matches = fetchYougileTasks(apiKey).filter { it.code.trim().equals(code, ignoreCase = true) }
+    if (matches.size <= 1) return matches.firstOrNull()
+
+    val columnBoard = JSONObject(getJson(apiKey, "/columns?limit=1000")).optJSONArray("content")
+        ?.let { arr -> (0 until arr.length()).associate { arr.getJSONObject(it).optString("id") to arr.getJSONObject(it).optString("boardId") } }
+        ?: error("В ответе нет списка колонок")
+    val boardProject = JSONObject(getJson(apiKey, "/boards?limit=1000")).optJSONArray("content")
+        ?.let { arr -> (0 until arr.length()).associate { arr.getJSONObject(it).optString("id") to arr.getJSONObject(it).optString("projectId") } }
+        ?: error("В ответе нет списка досок")
+
+    return matches.firstOrNull { boardProject[columnBoard[it.columnId]] == projectId }
 }
