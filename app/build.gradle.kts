@@ -1,7 +1,7 @@
 plugins {
-    id("com.android.application") version "8.5.2"
-    id("org.jetbrains.kotlin.android") version "2.0.21"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -36,7 +36,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 
-    // Excel (.xls): подставьте координаты форка poi-android из его README
-    // и добавьте jitpack в репозитории проекта.
-    // implementation("com.github.SUPERCILEX.poi-android:poi:<версия>")
+    // Apache POI для Android (.xls): форк POIA, работает через JitPack.
+    implementation("com.github.SUPERCILEX.poi-android:poi:3.17")
 }

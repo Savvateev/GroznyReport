@@ -40,3 +40,9 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+### Android ###
+app/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/

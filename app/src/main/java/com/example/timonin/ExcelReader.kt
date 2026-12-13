@@ -3,7 +3,7 @@ package com.example.timonin
 import org.apache.poi.ss.usermodel.Cell
 import org.apache.poi.ss.usermodel.CellType
 import org.apache.poi.ss.usermodel.DataFormatter
-import org.apache.poi.ss.usermodel.WorkbookFactory
+import org.apache.poi.hssf.usermodel.HSSFWorkbook
 import java.io.InputStream
 import java.math.BigDecimal
 import java.time.YearMonth
@@ -16,7 +16,7 @@ private const val COL_PAID = 12
 /** Читает ведомость из потока и возвращает итоги месяца. */
 fun readMonthFromStream(input: InputStream): MonthRecord {
     val formatter = DataFormatter()
-    WorkbookFactory.create(input).use { wb ->
+    HSSFWorkbook(input).use { wb ->
         val sheet = wb.getSheetAt(0)
 
         val periodRegex = Regex("с \\d{2}\\.(\\d{2})\\.(\\d{4})")
@@ -51,7 +51,7 @@ fun readMonthFromStream(input: InputStream): MonthRecord {
     }
 }
 
-private fun isRowNumber(cell: Cell): Boolean = when (cell.cellType) {
+private fun isRowNumber(cell: Cell): Boolean = when (cell.cellTypeEnum) {
     CellType.NUMERIC -> true
     CellType.STRING -> cell.stringCellValue.trim().matches(Regex("\\d+"))
     else -> false
@@ -59,7 +59,7 @@ private fun isRowNumber(cell: Cell): Boolean = when (cell.cellType) {
 
 private fun money(cell: Cell?): BigDecimal {
     if (cell == null) return BigDecimal.ZERO
-    return when (cell.cellType) {
+    return when (cell.cellTypeEnum) {
         CellType.NUMERIC -> BigDecimal.valueOf(cell.numericCellValue)
         CellType.STRING -> cell.stringCellValue
             .replace(Regex("[\\s\\u00A0,]"), "")
