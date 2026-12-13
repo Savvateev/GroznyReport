@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 const val DEFAULT_COMPANY_ID = "428acce2-4da0-474f-9226-220b0ff1d05e"
+const val TARGET_PROJECT_TITLE = "Администрирование и IT"
 
 class LoginViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -29,12 +30,6 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
     )
     val status: StateFlow<String> = _status.asStateFlow()
 
-    private val _apiKey = MutableStateFlow<String?>(null)
-    val apiKey: StateFlow<String?> = _apiKey.asStateFlow()
-
-    private val _projects = MutableStateFlow<List<YougileProject>>(emptyList())
-    val projects: StateFlow<List<YougileProject>> = _projects.asStateFlow()
-
     fun requestKey(login: String, password: String, companyId: String, remember: Boolean) {
         val cleanLogin = login.trim()
         val cleanCompany = companyId.trim()
@@ -44,13 +39,10 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             _status.value = "Подключаюсь к Yougile..."
-            _apiKey.value = null
-            _projects.value = emptyList()
             try {
                 val key: String = withContext<String>(Dispatchers.IO) {
                     requestYougileApiKey(cleanLogin, password, cleanCompany)
                 }
-                _apiKey.value = key
 
                 withContext<Unit>(Dispatchers.IO) {
                     if (remember) {
@@ -60,12 +52,20 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
 
-                _status.value = "API-ключ получен. Загружаю проекты..."
-                val list: List<YougileProject> = withContext<List<YougileProject>>(Dispatchers.IO) { fetchYougileProjects(key) }
-                _projects.value = list
+                _status.value = "API-ключ получен. Ищу проект «$TARGET_PROJECT_TITLE»..."
+                val projects: List<YougileProject> = withContext<List<YougileProject>>(Dispatchers.IO) {
+                    fetchYougileProjects(key)
+                }
 
+                val target = projects.firstOrNull {
+                    it.title.trim().equals(TARGET_PROJECT_TITLE, ignoreCase = true)
+                }
                 val savedNote = if (remember) "логин и пароль сохранены" else "логин и пароль не сохранялись"
-                _status.value = "Проектов: ${list.size}. API-ключ получен, $savedNote"
+                _status.value = if (target != null) {
+                    "Проект «${target.title}», ID: ${target.id}. $savedNote"
+                } else {
+                    "Проект «$TARGET_PROJECT_TITLE» не найден среди ${projects.size} проектов. $savedNote"
+                }
             } catch (e: Exception) {
                 _status.value = "Ошибка: ${e.message ?: e.javaClass.simpleName}"
             }
