@@ -32,6 +32,9 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
     private val _apiKey = MutableStateFlow<String?>(null)
     val apiKey: StateFlow<String?> = _apiKey.asStateFlow()
 
+    private val _projects = MutableStateFlow<List<YougileProject>>(emptyList())
+    val projects: StateFlow<List<YougileProject>> = _projects.asStateFlow()
+
     fun requestKey(login: String, password: String, companyId: String, remember: Boolean) {
         val cleanLogin = login.trim()
         val cleanCompany = companyId.trim()
@@ -42,6 +45,7 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _status.value = "Подключаюсь к Yougile..."
             _apiKey.value = null
+            _projects.value = emptyList()
             try {
                 val key = withContext(Dispatchers.IO) {
                     requestYougileApiKey(cleanLogin, password, cleanCompany)
@@ -55,11 +59,13 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
                         store.clear()
                     }
                 }
-                _status.value = if (remember) {
-                    "API-ключ получен. Логин и пароль сохранены"
-                } else {
-                    "API-ключ получен. Логин и пароль не сохранялись"
-                }
+
+                _status.value = "API-ключ получен. Загружаю проекты..."
+                val list = withContext(Dispatchers.IO) { fetchYougileProjects(key) }
+                _projects.value = list
+
+                val savedNote = if (remember) "логин и пароль сохранены" else "логин и пароль не сохранялись"
+                _status.value = "Проектов: ${list.size}. API-ключ получен, $savedNote"
             } catch (e: Exception) {
                 _status.value = "Ошибка: ${e.message ?: e.javaClass.simpleName}"
             }
