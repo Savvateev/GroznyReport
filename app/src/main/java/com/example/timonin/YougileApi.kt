@@ -6,7 +6,7 @@ import java.net.URL
 import java.net.URLEncoder
 
 data class YougileProject(val id: String, val title: String)
-data class YougileTask(val id: String, val code: String, val title: String, val columnId: String)
+data class YougileTask(val id: String, val code: String, val title: String, val columnId: String, val raw: JSONObject)
 
 /** GET с Bearer-ключом, возвращает текст ответа или бросает ошибку с кодом. */
 private fun getJson(apiKey: String, path: String): String {
@@ -49,7 +49,8 @@ fun fetchYougileTasks(apiKey: String): List<YougileTask> {
             id = o.optString("id"),
             code = o.optString("idTaskCommon"),
             title = o.optString("title"),
-            columnId = o.optString("columnId")
+            columnId = o.optString("columnId"),
+            raw = o
         )
     }
 }
@@ -59,7 +60,8 @@ fun fetchYougileTasks(apiKey: String): List<YougileTask> {
  * выбирает ту, что принадлежит проекту: колонка -> доска (boardId) -> проект (projectId).
  */
 fun findTaskByCode(apiKey: String, code: String, projectId: String): YougileTask? {
-    val matches = fetchYougileTasks(apiKey).filter { it.code.trim().equals(code, ignoreCase = true) }
+    val all = fetchYougileTasks(apiKey)
+    val matches = all.filter { t -> t.matchesCode(code) }
     if (matches.size <= 1) return matches.firstOrNull()
 
     val columnBoard = JSONObject(getJson(apiKey, "/columns?limit=1000")).optJSONArray("content")
@@ -70,4 +72,21 @@ fun findTaskByCode(apiKey: String, code: String, projectId: String): YougileTask
         ?: error("В ответе нет списка досок")
 
     return matches.firstOrNull { boardProject[columnBoard[it.columnId]] == projectId }
+}
+
+/** Код совпадает с idTaskCommon или с любым другим строковым полем задачи. */
+private fun YougileTask.matchesCode(code: String): Boolean {
+    val want = code.trim()
+    if (this.code.trim().equals(want, ignoreCase = true)) return true
+    return raw.keys().asSequence().any { key ->
+        raw.opt(key) is String && (raw.optString(key)).trim().equals(want, ignoreCase = true)
+    }
+}
+
+/** Ключи первой задачи и её значения, для диагностики в статусе. */
+fun describeTaskSample(apiKey: String): String {
+    val first = fetchYougileTasks(apiKey).firstOrNull() ?: return "задач в ответе нет"
+    return first.raw.keys().asSequence()
+        .filter { first.raw.opt(it) is String || first.raw.opt(it) is Number }
+        .joinToString(", ") { "$it=${first.raw.opt(it)}".take(60) }
 }

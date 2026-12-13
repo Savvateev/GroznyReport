@@ -74,7 +74,10 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
                 _status.value = "Проект ID: ${project.id}. Ищу задачу «$cleanTask»..."
                 val task: YougileTask = withContext<YougileTask?>(Dispatchers.IO) {
                     findTaskByCode(key, cleanTask, project.id)
-                } ?: error("задача «$cleanTask» не найдена в проекте")
+                } ?: error(
+                    "задача «$cleanTask» не найдена. Поля первой задачи: " +
+                        withContext<String>(Dispatchers.IO) { describeTaskSample(key) }
+                )
 
                 val savedNote = if (remember) "данные сохранены" else "данные не сохранялись"
                 _status.value = "Проект ID: ${project.id}. Задача ID: ${task.id}. $savedNote"
