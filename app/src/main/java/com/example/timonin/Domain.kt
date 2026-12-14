@@ -77,7 +77,7 @@ fun monthlyTable(records: Collection<MonthRecord>): List<List<String>> {
     val sorted = records.sortedBy { it.month }
     val rows = sorted.map { r ->
         listOf(
-            "${RU_MONTHS[r.month.monthValue - 1]} ${r.month.year}",
+            "%02d.%d".format(r.month.monthValue, r.month.year),
             r.houses.toString(),
             r.accrued.money2(),
             r.paid.money2(),

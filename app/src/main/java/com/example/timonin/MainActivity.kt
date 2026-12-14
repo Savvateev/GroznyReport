@@ -83,8 +83,8 @@ fun ReportScreen(onOpenSettings: () -> Unit, vm: ReportViewModel = viewModel()) 
         Spacer(Modifier.height(8.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { picker.launch(EXCEL_MIME_TYPES) }) { Text("Выбрать файл данных") }
-            Button(onClick = { vm.sendReport() }) { Text("Отправить отчёт в Yougile") }
+            Button(onClick = { picker.launch(EXCEL_MIME_TYPES) }) { Text("Добавить данные") }
+            Button(onClick = { vm.sendReport() }) { Text("Отправить в Yougile") }
         }
 
         Spacer(Modifier.height(12.dp))
