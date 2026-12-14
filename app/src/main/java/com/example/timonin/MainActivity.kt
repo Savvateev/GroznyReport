@@ -33,11 +33,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface {
-                    // Если настроек не хватает, сразу открываем экран настроек.
+                    // Сначала заставка, затем экран настроек (если данных не хватает) или главный экран.
+                    var showSplash by rememberSaveable { mutableStateOf(true) }
                     var onSettings by rememberSaveable {
                         mutableStateOf(!AppSettings.isComplete(AppSettings.current))
                     }
-                    if (onSettings) {
+                    if (showSplash) {
+                        SplashScreen(onFinished = { showSplash = false })
+                    } else if (onSettings) {
                         SettingsScreen(onClose = { onSettings = false })
                     } else {
                         ReportScreen(onOpenSettings = { onSettings = true })
