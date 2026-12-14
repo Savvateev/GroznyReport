@@ -73,7 +73,7 @@ class ReportViewModel(app: Application) : AndroidViewModel(app) {
                 }
 
                 _status.value = "Загружаю файл..."
-                val url = withContext(Dispatchers.IO) { uploadYougileFile(key, REPORT_FILE_NAME, bytes) }
+                val url = withContext(Dispatchers.IO) { uploadYougileFile(key, reportFileName(), bytes) }
 
                 _status.value = "Отправляю файл в чат..."
                 withContext(Dispatchers.IO) { postYougileMessage(key, target.taskId, url) }

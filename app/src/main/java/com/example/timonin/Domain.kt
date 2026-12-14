@@ -6,7 +6,9 @@ import java.math.RoundingMode
 import java.time.YearMonth
 
 const val HISTORY_FILE_NAME = "timonin-history.csv"
-const val REPORT_FILE_NAME = "Отчет_по_месяцам.docx"
+/** Имя файла отчёта для Yougile: Report_ГГГГ-ММ-ДД.docx (дата отправки). */
+fun reportFileName(): String =
+    "Report_" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE) + ".docx"
 
 data class MonthRecord(
     val month: YearMonth,
