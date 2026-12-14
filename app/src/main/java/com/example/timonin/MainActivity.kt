@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AppSettings.current = CredentialStore(applicationContext).load()
         setContent {
-            MaterialTheme {
+            AppTheme {
                 Surface {
                     // Сначала заставка, затем экран настроек (если данных не хватает) или главный экран.
                     var showSplash by rememberSaveable { mutableStateOf(true) }
