@@ -43,39 +43,27 @@ class ReportViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Формирует отчёт, загружает его в задачу Yougile и пишет ссылку в чат задачи. */
+    /** Временный тест: отправляет в чат задачи текстовое сообщение «тест из Android». */
     fun sendReport() {
         val s = AppSettings.current
         if (s == null || !AppSettings.isComplete(s)) {
             _status.value = "Сначала заполните настройки"
             return
         }
-        if (history.isEmpty()) {
-            _status.value = "Сначала выберите файл данных"
-            return
-        }
         viewModelScope.launch {
             try {
-                _status.value = "Формирую отчёт..."
-                val bytes = withContext(Dispatchers.IO) {
-                    buildReportDocx("Отчёт по месяцам", REPORT_HEADERS, monthlyTable(history.values))
-                }
-
                 _status.value = "Подключаюсь к Yougile..."
                 val (key, target) = withContext(Dispatchers.IO) {
                     val k = requestYougileApiKey(s.login, s.password, s.companyId)
                     k to resolveYougileTarget(k, s.projectTitle, s.taskCode)
                 }
 
-                _status.value = "Загружаю файл в Yougile..."
-                val url = withContext(Dispatchers.IO) { uploadYougileFile(key, REPORT_FILE_NAME, bytes) }
-
-                _status.value = "Отправляю ссылку в задачу..."
+                _status.value = "Отправляю сообщение..."
                 withContext(Dispatchers.IO) {
-                    postYougileMessage(key, target.taskId, "Отчёт по месяцам: $url")
+                    postYougileMessage(key, target.taskId, "тест из Android")
                 }
 
-                _status.value = "Отчёт отправлен в задачу ${target.taskCode} (проект «${target.projectTitle}»)"
+                _status.value = "Сообщение отправлено в задачу ${target.taskCode} (проект «${target.projectTitle}»)"
             } catch (e: Exception) {
                 _status.value = "Ошибка отправки: ${e.message ?: e.javaClass.simpleName}"
             }
