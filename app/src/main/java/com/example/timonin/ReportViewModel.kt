@@ -43,15 +43,24 @@ class ReportViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Временный тест: отправляет в чат задачи текстовое сообщение «тест из Android». */
+    /** Отправляет в чат задачи сообщение «переслано из GroznyReport», затем сам файл отчёта. */
     fun sendReport() {
         val s = AppSettings.current
         if (s == null || !AppSettings.isComplete(s)) {
             _status.value = "Сначала заполните настройки"
             return
         }
+        if (history.isEmpty()) {
+            _status.value = "Сначала выберите файл данных"
+            return
+        }
         viewModelScope.launch {
             try {
+                _status.value = "Формирую отчёт..."
+                val bytes = withContext(Dispatchers.IO) {
+                    buildReportDocx("Отчёт по месяцам", REPORT_HEADERS, monthlyTable(history.values))
+                }
+
                 _status.value = "Подключаюсь к Yougile..."
                 val (key, target) = withContext(Dispatchers.IO) {
                     val k = requestYougileApiKey(s.login, s.password, s.companyId)
@@ -60,10 +69,16 @@ class ReportViewModel(app: Application) : AndroidViewModel(app) {
 
                 _status.value = "Отправляю сообщение..."
                 withContext(Dispatchers.IO) {
-                    postYougileMessage(key, target.taskId, "тест из Android")
+                    postYougileMessage(key, target.taskId, "переслано из GroznyReport")
                 }
 
-                _status.value = "Сообщение отправлено в задачу ${target.taskCode} (проект «${target.projectTitle}»)"
+                _status.value = "Загружаю файл..."
+                val url = withContext(Dispatchers.IO) { uploadYougileFile(key, REPORT_FILE_NAME, bytes) }
+
+                _status.value = "Отправляю файл в чат..."
+                withContext(Dispatchers.IO) { postYougileMessage(key, target.taskId, url) }
+
+                _status.value = "Отчёт отправлен в задачу ${target.taskCode} (проект «${target.projectTitle}»)"
             } catch (e: Exception) {
                 _status.value = "Ошибка отправки: ${e.message ?: e.javaClass.simpleName}"
             }
