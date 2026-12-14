@@ -5,6 +5,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
+private const val YOUGILE_HOST = "https://ru.yougile.com"
+
 data class YougileTarget(val projectId: String, val projectTitle: String, val taskId: String, val taskCode: String)
 
 /** Находит проект по названию и задачу по коду внутри него. */
@@ -40,7 +42,8 @@ fun uploadYougileFile(apiKey: String, fileName: String, bytes: ByteArray): Strin
         val trimmed = readResponse(conn, "загрузка файла").trim()
         val url = if (trimmed.startsWith("{")) JSONObject(trimmed).optString("url") else trimmed.trim('"')
         if (url.isBlank()) error("в ответе загрузки нет ссылки: ${trimmed.take(200)}")
-        return url
+        // Сервер отдаёт путь вида /user-data/...; без домена ссылка в чате не открывается.
+        return if (url.startsWith("/")) YOUGILE_HOST + url else url
     } finally {
         conn.disconnect()
     }
