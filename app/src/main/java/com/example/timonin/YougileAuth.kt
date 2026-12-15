@@ -4,7 +4,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-const val YOUGILE_API_BASE = "https://ooo-bolshie-svyazi.yougile.com/api-v2"
+const val YOUGILE_API_BASE = "https://ru.yougile.com/api-v2"
 
 /**
  * Запрашивает API-ключ Yougile по логину и паролю.
