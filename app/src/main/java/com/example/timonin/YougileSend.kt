@@ -5,7 +5,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
-private const val YOUGILE_HOST = "https://ru.yougile.com"
+private const val YOUGILE_HOST = "https://ooo-bolshie-svyazi.yougile.com"
 
 data class YougileTarget(val projectId: String, val projectTitle: String, val taskId: String, val taskCode: String)
 
