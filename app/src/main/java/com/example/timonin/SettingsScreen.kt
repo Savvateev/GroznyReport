@@ -7,6 +7,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,6 +25,7 @@ fun SettingsScreen(onClose: () -> Unit, vm: SettingsViewModel = viewModel()) {
     var projectTitle by remember { mutableStateOf(vm.initialProjectTitle) }
     var taskCode by remember { mutableStateOf(vm.initialTaskCode) }
     var keepSaved by remember { mutableStateOf(vm.initialKeepSaved) }
+    var passwordVisible by remember { mutableStateOf(false) }
     val status by vm.status.collectAsStateWithLifecycle()
 
     Column(
@@ -39,7 +44,15 @@ fun SettingsScreen(onClose: () -> Unit, vm: SettingsViewModel = viewModel()) {
         OutlinedTextField(
             value = password, onValueChange = { password = it },
             label = { Text("Пароль") }, singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
+            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = {
+                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    Icon(
+                        if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                        contentDescription = if (passwordVisible) "Скрыть пароль" else "Показать пароль"
+                    )
+                }
+            },
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
